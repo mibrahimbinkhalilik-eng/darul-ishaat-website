@@ -1548,6 +1548,49 @@
   }
   .da-toast svg{ width:13px; height:13px; flex:none; color:#e2564f; }
 
+  /* Top feature notifications */
+  .da-note{
+    position:fixed;
+    left:50%;
+    top:max(12px, env(safe-area-inset-top, 0px) + 8px);
+    transform:translate(-50%, -140%);
+    z-index:10001;
+    display:flex;
+    align-items:center;
+    gap:11px;
+    width:max-content;
+    max-width:calc(100vw - 24px);
+    box-sizing:border-box;
+    padding:11px 16px 11px 12px;
+    background:linear-gradient(135deg,#2a2218,#1a1611);
+    color:#f3ede0;
+    border:1px solid rgba(217,184,106,0.55);
+    border-radius:14px;
+    box-shadow:0 14px 34px rgba(0,0,0,0.38), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    opacity:0;
+    pointer-events:none;
+    transition:transform .45s cubic-bezier(.2,.9,.3,1.15), opacity .3s ease;
+  }
+  .da-note.show{ opacity:1; transform:translate(-50%, 0); }
+  .da-note-icon{
+    display:flex; align-items:center; justify-content:center;
+    width:30px; height:30px; flex:none; border-radius:50%;
+    background:rgba(217,184,106,0.18);
+    font-size:15px; line-height:1;
+  }
+  .da-note-text{ min-width:0; }
+  .da-note-title{
+    font-family:'Space Mono', monospace;
+    font-size:0.74rem; font-weight:700; letter-spacing:0.01em; color:#f3ede0;
+  }
+  .da-note-sub{
+    font-family:'Source Serif 4', serif;
+    font-size:0.76rem; color:#d9b86a; margin-top:1px; line-height:1.3;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .da-note{ transition:opacity .2s ease; transform:translate(-50%, 0); }
+  }
+
   /* Install App banner */
   .da-install-banner{
     position:fixed;
@@ -1901,9 +1944,28 @@
     display:inline-flex;
     align-items:center;
     justify-content:center;
+    gap:4px;
+    white-space:nowrap;
     line-height:1;
   }
   .ai-lang-inline:active{ transform:scale(0.96); }
+  .ai-lang-wrap{
+    flex:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+  }
+  .ai-lang-cap{
+    font-family:'Space Mono', monospace;
+    font-size:0.46rem;
+    font-weight:700;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:#a9853a;
+    line-height:1;
+    white-space:nowrap;
+  }
 
   /* "Did you mean…?" suggestions shown when voice finds no exact match */
   .voice-suggest{
@@ -2961,7 +3023,7 @@
         <span class="ai-badge">AI</span>
         <svg class="ai-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input type="text" id="aiSearchInput" placeholder="Ask AI — search any book…" aria-label="Ask AI to search the catalogue">
-        <button class="ai-lang-inline" type="button" data-voice-lang aria-label="Voice language">EN</button>
+        <span class="ai-lang-wrap"><span class="ai-lang-cap" data-lang-cap>Voice accent</span><button class="ai-lang-inline" type="button" data-voice-lang aria-label="Voice language">EN</button></span>
         <button class="ai-mic-inline" id="aiMicInline" type="button" aria-label="Search by voice">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3"/>
@@ -3203,7 +3265,7 @@
           <span class="ai-badge">AI</span>
           <svg class="ai-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
           <input type="text" id="catSearch" placeholder="Search by book, author name…" aria-label="Search catalogue by book or author">
-          <button class="ai-lang-inline" type="button" data-voice-lang aria-label="Voice language">EN</button>
+          <span class="ai-lang-wrap"><span class="ai-lang-cap" data-lang-cap>Voice accent</span><button class="ai-lang-inline" type="button" data-voice-lang aria-label="Voice language">EN</button></span>
           <button class="ai-mic-inline" id="catMicInline" type="button" aria-label="Search by voice">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <rect x="9" y="2" width="6" height="12" rx="3"/>
@@ -5177,6 +5239,7 @@
   function addToCart(id, qty = 1){
     cart[id] = (cart[id] || 0) + qty;
     onCartChange();
+    if(window.daNotify) window.daNotify('cart','🛒','Added to your reading list','Tap the cart to order on WhatsApp',2200,true);
   }
   function decrementCartItem(id){
     if(!cart[id]) return;
@@ -5952,11 +6015,11 @@
     // these and remembers the choice. Urdu/Arabic results are matched to
     // the catalogue through the Urdu-script titles.
     const VOICE_LANGS = [
-      { code:'en-IN', label:'EN',    name:'English (Pakistan / India accent)' },
-      { code:'ur-PK', label:'اردو',  name:'Urdu' },
-      { code:'ar-SA', label:'عربی',  name:'Arabic' },
-      { code:'en-GB', label:'EN·UK', name:'English (UK accent)' },
-      { code:'en-US', label:'EN·US', name:'English (US accent)' }
+      { code:'en-IN', label:'EN',      name:'English (Pakistan / India accent)' },
+      { code:'ur-PK', label:'اردو',   name:'Urdu' },
+      { code:'ar-SA', label:'عربی',   name:'Arabic' },
+      { code:'en-GB', label:'🇬🇧 EN',   name:'English (UK accent)' },
+      { code:'en-US', label:'🇺🇸 EN',   name:'English (US accent)' }
     ];
     let voiceLangIdx = 0;
     try{
@@ -5968,6 +6031,8 @@
     function paintLangButtons(){
       document.querySelectorAll('[data-voice-lang]').forEach(b => {
         b.textContent = currentLang().label;
+        const cap = b.parentElement && b.parentElement.querySelector('[data-lang-cap]');
+        if(cap) cap.textContent = /^en-/.test(currentLang().code) ? 'Voice accent' : 'Voice language';
         b.title = 'Voice language: ' + currentLang().name + ' (tap to change)';
         b.setAttribute('aria-label', 'Voice language: ' + currentLang().name + '. Tap to change.');
       });
@@ -6221,6 +6286,7 @@
         finalResults = [];
         hideSuggestions();
         voiceBtn.classList.add('listening');
+        if(window.daNotify) window.daNotify('voice','🎤','Voice search is listening','Say a book title or author name',3200);
         showVoiceStatus('Starting mic (' + currentLang().label + ')… wait for “Speak now”', true);
         clearTimeout(listenTimeout);
         clearTimeout(hardStopTimeout);
@@ -6827,6 +6893,7 @@
       firstTapAttempts++;
       playWelcome(true, function(succeeded){
         firstTapInFlight = false;
+        if (succeeded && window.daNotify) window.daNotify('audio','🔊','Welcome audio playing','Tap the speaker button to mute',3600);
         if (succeeded || firstTapAttempts >= FIRST_TAP_MAX_ATTEMPTS) {
           firstTapDone = true;
           removeFirstTapListeners();
@@ -6957,8 +7024,13 @@
     trackEvent('pwa_launch', { platform: isIOS ? 'ios' : 'android_or_desktop' });
     return; // don't nag people who already installed
   }
-  if (alreadyInstalled() || dismissedRecently()){
-    return; // don't nag people who said no recently or installed before
+  // The saved "installed before" flag is deliberately NOT checked any more:
+  // it stayed set after the app was uninstalled and kept the banner hidden
+  // for good. On Android the browser only fires beforeinstallprompt when
+  // the app is NOT currently installed, and an opened installed app returns
+  // above (standalone), so no flag is needed.
+  if (dismissedRecently()){
+    return; // don't nag people who said no during this visit
   }
 
   if (isIOS){
@@ -7013,5 +7085,35 @@
 })();
 </script>
 
+<script>
+/* Top notifications that point people to site features. Each hint shows once
+   per browser session, except the cart confirmation. Never throws. */
+(function(){
+  var timer=null, shownKeys={};
+  window.daNotify=function(key,icon,title,sub,ms,repeat){
+    try{
+      if(!repeat){
+        if(shownKeys[key]) return;
+        shownKeys[key]=true;
+        try{ if(sessionStorage.getItem('da_note_'+key)) return; sessionStorage.setItem('da_note_'+key,'1'); }catch(e){}
+      }
+      var n=document.getElementById('daNote');
+      if(!n){
+        n=document.createElement('div');
+        n.id='daNote'; n.className='da-note'; n.setAttribute('role','status'); n.setAttribute('aria-live','polite');
+        n.innerHTML='<div class="da-note-icon"></div><div class="da-note-text"><div class="da-note-title"></div><div class="da-note-sub"></div></div>';
+        document.body.appendChild(n);
+      }
+      n.querySelector('.da-note-icon').textContent=icon||'✦';
+      n.querySelector('.da-note-title').textContent=title||'';
+      var s=n.querySelector('.da-note-sub'); s.textContent=sub||''; s.style.display=sub?'block':'none';
+      clearTimeout(timer);
+      n.classList.remove('show');
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ n.classList.add('show'); }); });
+      timer=setTimeout(function(){ n.classList.remove('show'); }, ms||3200);
+    }catch(e){}
+  };
+})();
+</script>
 </body>
 </html>
