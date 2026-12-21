@@ -4664,7 +4664,8 @@
   // "gated" groups are only rewritten when the rest of the query also looks
   // like that author, so ordinary words are never touched.
   const VOICE_NAME_FIXES = [
-    { to:'taqi', gate:/usman|uthman|osman|mufti/i, from:['takrir','taqrir','takreer','taqreer','takki','taqqi','taqui','taki','thaqi','tuqi','tekki','tucky'] },
+    { to:'تقی', gate:/عثمان|مفتی|usman|uthman|mufti/i, from:['تکی','تقریر','تقری','تقے','تقئی','تاقی','تاکی','طقی','تکئی','تقی'] },
+    { to:'taqi', gate:/usman|uthman|osman|mufti|عثمان|مفتی/i, from:['takrir','taqrir','takreer','taqreer','takki','taqqi','taqui','taki','thaqi','tuqi','tekki','tucky'] },
     { to:'muawiya', from:['muawia','muawiyah','moaviya','moawiya','mawiya','muaviya','moavia','muawiah','mavia'] },
     { to:'naqshbandi', from:['nakshabandi','naqshabandi','nakshbandi','naqshbandy'] },
     { to:'sakharvi', from:['sukkarvi','sukhrvi','sakkarvi','sakharwi','sukkharvi','sakhrwi','sukkurwi'] },
@@ -6099,6 +6100,7 @@
           }
           return;
         }
+        hideSuggestions();
         filterRow.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === 'all'));
         renderCatalogue();
         scrollToId('catalogue');
