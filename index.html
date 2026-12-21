@@ -4608,6 +4608,120 @@
     return String(cat).toLowerCase() === String(activeFilter).toLowerCase();
   }
 
+  // English name word -> Urdu spelling(s), used only to make author search work in Urdu.
+  const AUTHOR_URDU = {
+    // titles / common
+    mufti:'مفتی', muhammad:'محمد', mohammad:'محمد', maulana:'مولانا', hazrat:'حضرت', sheikh:'شیخ', shaykh:'شیخ',
+    qari:'قاری', hakeem:'حکیم', hakim:'حکیم', ummat:'امت الامت', islam:'اسلام الاسلام', ibn:'ابن', abul:'ابو', abu:'ابو', abdul:'عبد', abdur:'عبد',
+    ul:'', ud:'', din:'دین', ullah:'اللہ', allah:'اللہ',
+    // top authors
+    taqi:'تقی', usmani:'عثمانی', usmaani:'عثمانی', shafi:'شفیع', rafi:'رفیع', ashraf:'اشرف', ali:'علی',
+    thanvi:'تھانوی', thanwi:'تھانوی', haroon:'ہارون', harun:'ہارون', muawiya:'معاویہ', muawiyah:'معاویہ',
+    ruhullah:'روح اللہ', rooh:'روح', naqshbandi:'نقشبندی', ghafoori:'غفوری', ghafuri:'غفوری',
+    rauf:'رؤف', sakharvi:'سکھروی', sakharwi:'سکھروی', sakhrvi:'سکھروی',
+    nadeem:'ندیم', hasan:'حسن', hassan:'حسن', nadwi:'ندوی', nadvi:'ندوی',
+    habibullah:'حبیب اللہ', habib:'حبیب', qasmi:'قاسمی', kathir:'کثیر', damishqi:'دمشقی',
+    ashiq:'عاشق', aashiq:'عاشق', ilahi:'الٰہی', elahi:'الٰہی', bulandshahri:'بلند شہری', buland:'بلند', shehri:'شہری',
+    mushtaq:'مشتاق', ahmad:'احمد', ahmed:'احمد', charthawali:'چارتھاولی', charthavali:'چارتھاولی',
+    darul:'دار', uloom:'علوم', jamia:'جامعہ', karachi:'کراچی', ishaat:'اشاعت', deoband:'دیوبند',
+    // 3 to 6 books
+    wahiduddin:'وحید الدین', khan:'خان', khanpuri:'خانپوری خان پوری', khalil:'خلیل', jumah:'جمعہ', juma:'جمعہ',
+    javed:'جاوید', saharanpuri:'سہارنپوری', seharanpuri:'سہارنپوری', hadi:'ہادی', azmi:'اعظمی',
+    haqqani:'حقانی', mian:'میاں', qadri:'قادری', abidur:'عابد الرحمٰن', abid:'عابد', rahman:'رحمن',
+    kairanvi:'کیرانوی', kairanwi:'کیرانوی', waheedur:'وحید الرحمٰن', zakariya:'زکریا', zakariyya:'زکریا',
+    kandhlawi:'کاندھلوی', sulaiman:'سلیمان', suleman:'سلیمان', salman:'سلمان', mansoorpuri:'منصورپوری',
+    shibli:'شبلی', nomani:'نعمانی', manzoor:'منظور', suyuti:'سیوطی', jalaluddin:'جلال الدین',
+    tayyib:'طیب', zainul:'زین', abideen:'العابدین', sajjad:'سجاد', meerthi:'میرٹھی',
+    ehsanullah:'احسان اللہ', shaiq:'شائق', qureshi:'قریشی', ejaz:'اعجاز', samadani:'صمدانی',
+    // translators
+    sanaullah:'ثناء اللہ', mahmood:'محمود', farida:'فریدہ', khanam:'خانم', noor:'نور', anees:'انیس',
+    zahra:'زہرہ', baintner:'بینٹنر', sattar:'ستار', salam:'سلام', rahim:'رحیم', raheem:'رحیم', ghani:'غنی',
+    // extra common
+    madani:'مدنی', hussain:'حسین', husain:'حسین', rashid:'رشید', amin:'امین', anwar:'انور', shah:'شاہ',
+    kashmiri:'کشمیری', banuri:'بنوری', gangohi:'گنگوہی', farooqi:'فاروقی', ghazali:'غزالی', nawawi:'نووی',
+    panipati:'پانی پتی', mubarakpuri:'مبارکپوری'
+  };
+  const _authorAliasCache = new Map();
+  function authorUrduAliases(author){
+    if(!author) return '';
+    let hit = _authorAliasCache.get(author);
+    if(hit !== undefined) return hit;
+    const out = [];
+    const words = String(author).toLowerCase().replace(/['\u2019\u02BB]/g, '').split(/[^a-z]+/).filter(Boolean);
+    const JOIN = { abdul:'عبدال', abdur:'عبدال', abdus:'عبدال', abul:'ابوال', darul:'دارال' };
+    words.forEach((w, i) => {
+      if(AUTHOR_URDU[w]) out.push(AUTHOR_URDU[w]);
+      // Urdu writes these as one word: عبدالرؤف، ابوالحسن، دارالعلوم
+      const nx = words[i+1];
+      if(JOIN[w] && nx && AUTHOR_URDU[nx]) out.push(JOIN[w] + AUTHOR_URDU[nx].replace(/\s+/g,''));
+    });
+    hit = out.join(' ');
+    _authorAliasCache.set(author, hit);
+    return hit;
+  }
+  // Voice recognition often mishears these author-name words. Each wrong
+  // spelling is mapped back to the spelling used in the catalogue.
+  // "gated" groups are only rewritten when the rest of the query also looks
+  // like that author, so ordinary words are never touched.
+  const VOICE_NAME_FIXES = [
+    { to:'taqi', gate:/usman|uthman|osman|mufti/i, from:['takrir','taqrir','takreer','taqreer','takki','taqqi','taqui','taki','thaqi','tuqi','tekki','tucky'] },
+    { to:'muawiya', from:['muawia','muawiyah','moaviya','moawiya','mawiya','muaviya','moavia','muawiah','mavia'] },
+    { to:'naqshbandi', from:['nakshabandi','naqshabandi','nakshbandi','naqshbandy'] },
+    { to:'sakharvi', from:['sukkarvi','sukhrvi','sakkarvi','sakharwi','sukkharvi','sakhrwi','sukkurwi'] },
+    { to:'kairanvi', from:['kiranvi','kiranwi','keiranvi','kairanwi','kairanavi'] },
+    { to:'kandhlawi', from:['kandhalvi','kandhalwi','kandehlvi','kandlavi','kandhlavi'] },
+    { to:'kathir', gate:/\bibn\b|\bibne\b/i, from:['kasir','kaseer','kathir','katheer','kasheer','kaseeer'] },
+    { to:'suyuti', from:['siyuti','syuti','suyooti','sayuti'] },
+    { to:'charthawali', from:['chartawali','charthaawali','chartavali','charthavali'] },
+    { to:'haroon', gate:/muawi|moawi|mawi|muaw/i, from:['harun','haroun','harone','haroo'] },
+    { to:'ghafoori', from:['ghafuri','gafoori','ghaffuri','gafuri','ghafouri'] },
+    { to:'haqqani', from:['hakkani','haqani','hakani'] },
+    { to:'jumah', from:['jumma','jumaa','jumah','jummah'] },
+    { to:'bulandshahri', from:['bulandshehri','bulandshaari','bulandshari'] }
+  ];
+  const _voiceFixMap = new Map();
+  VOICE_NAME_FIXES.forEach(g => g.from.forEach(w => { if(!_voiceFixMap.has(w)) _voiceFixMap.set(w, g); }));
+  function fixVoiceNameMishears(s){
+    if(!s) return s;
+    return String(s).split(/(\s+)/).map(tok => {
+      const g = _voiceFixMap.get(tok.toLowerCase());
+      if(!g) return tok;
+      if(g.gate && !g.gate.test(s)) return tok;
+      return g.to;
+    }).join('');
+  }
+
+  // Primary authors = the name(s) before any role word (trans./comp./annot./...).
+  // A leading role word is ignored, so "comp. Hakeem-ul-Ummat ..." still counts.
+  const _primaryAuthorCache = new Map();
+  function primaryAuthorText(author){
+    if(!author) return '';
+    let hit = _primaryAuthorCache.get(author);
+    if(hit !== undefined) return hit;
+    const ROLE = '(?:trans\\.?|translated by|tr\\.?|tarjuma(?: wa sharh)?|comp\\.?|compiled by|under|incl\\.?|including|with|add\\.?|annot\\.?|hashiya|hashia|sharh|ed\\.?|talkhees|tasheel|tarteeb|tahqeeq|ma\'|dama\'at)';
+    let s = String(author).replace(/\([^)]*\)/g, ' ');
+    // drop a leading role word so the name that follows is treated as primary
+    s = s.replace(new RegExp('^\\s*' + ROLE + '\\s+', 'i'), '');
+    // cut at the first role word that follows a name
+    const cut = s.search(new RegExp('[,;]\\s*' + ROLE + '\\b|\\s' + ROLE + '\\s', 'i'));
+    if(cut > 0) s = s.slice(0, cut);
+    hit = s.replace(/[,;]/g, ' ').trim();
+    _primaryAuthorCache.set(author, hit);
+    return hit;
+  }
+
+  // Honorifics (Maulana, Mufti, Hazrat ...) are written inconsistently in the
+  // catalogue, so they must not stop a name search from matching. Dropped only
+  // when other words remain in the query.
+  const _HONORIFIC_WORDS = ['maulana','moulana','mawlana','mufti','hazrat','sheikh','shaykh','allama','hafiz','qari','dr','syed','sayyid',
+                            'مولانا','مفتی','حضرت','شیخ','علامہ','حافظ','قاری','ڈاکٹر','سید'];
+  let _honorificSet = null;
+  function dropHonorifics(words){
+    if(!_honorificSet) _honorificSet = new Set(_HONORIFIC_WORDS.map(w => normalizeSearchText(w)).filter(Boolean));
+    const kept = words.filter(w => !_honorificSet.has(w));
+    return kept.length ? kept : words;
+  }
+
   function getFilteredBooks(){
     // Defensive wrapper: any unexpected shape in CATALOGUE or a search/DOM
     // failure should degrade to "no results" rather than crashing the page.
@@ -4617,11 +4731,15 @@
         return [];
       }
 
-      const q = normalizeSearchText((catSearch?.value || '').trim());
-      const qWords = q.split(' ').filter(w => w.length > 1);
+      const q = normalizeSearchText(fixVoiceNameMishears((catSearch?.value || '').trim()));
+      const qWords = dropHonorifics(q.split(' ').filter(w => w.length > 1));
 
+      // Author names are stored in English only, so an Urdu query such as
+      // "تقی عثمانی" could never match them. Append the Urdu spelling of any
+      // well-known name word found in the author field to the searchable text,
+      // and map common voice mis-hearings of "Taqi" (e.g. "takrir") back to it.
       const haystackOf = b => normalizeSearchText(
-        `${b?.title || ''} ${b?.urdu || ''} ${b?.author || ''} ${b?.cat || ''}`
+        `${b?.title || ''} ${b?.urdu || ''} ${b?.author || ''} ${authorUrduAliases(b?.author)} ${b?.cat || ''}`
       );
 
       let filtered = CATALOGUE.filter(b => {
@@ -4635,6 +4753,22 @@
         const matchesQuery = !q || (qWords.length ? qWords.every(w => haystack.includes(w)) : haystack.includes(q));
         return matchesFilter && matchesQuery;
       });
+
+      // Author-name search: when the query is a person's name (2+ words, all
+      // found in the PRIMARY author text of at least one book), show only the
+      // books actually written by that person - not books where he is merely
+      // mentioned as translator / annotator / contributor.
+      if(qWords.length >= 2 && filtered.length){
+        const primaryHay = b => normalizeSearchText(
+          `${primaryAuthorText(b?.author)} ${authorUrduAliases(primaryAuthorText(b?.author))}`
+        );
+        const primary = filtered.filter(b => {
+          if(!b) return false;
+          const h = primaryHay(b);
+          return qWords.every(w => h.includes(w));
+        });
+        if(primary.length) filtered = primary;
+      }
 
       // Fuzzy fallback: if the strict pass found nothing but there was a real
       // query, retry allowing each query word to fuzzy-match (small edit
