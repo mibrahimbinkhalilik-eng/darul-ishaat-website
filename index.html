@@ -4228,7 +4228,14 @@
     { title:"The Hundred Whom Allah and His Messenger ﷺ Have Cursed", urdu:"مائة ممن لعنهم الله ورسوله", author:"Suleman Nasif Ad-Duhduh", cat:"Hadith & Sunnah", meta:"Single volume · English", img:"images/book-728.jpg", bg:"#1f9a9a" },
     { title:"The Houses that the Angels Do Not Enter", urdu:"بيوت لا تدخلها الملائكة", author:"Ukaashah Abdul Mannan", cat:"Family & Everyday Guidance", meta:"The strange ways of the angels and their kinds and the houses where angels of mercy do not go · English", img:"images/book-729.jpg", bg:"#8a5a2a" },
     { title:"The Great Mohadditheen & Their Contribution", urdu:"تذکرۃ المحدثین", author:"Maulana Taqi Uddin Nadvi Muzahiri", cat:"Hadith & Sunnah", meta:"Single volume · English", img:"images/book-730.jpg", bg:"#a9b8e0" },
-    { title:"Shama-e-Ilm ke Parwanon Se", urdu:"شمع علم کے پروانوں سے", author:"Hazrat Maulana Mufti Abul Qasim Nomani, Muhtamim & Sheikh-ul-Hadith Darul Uloom Deoband; comp. & tahqeeq Ibn Malik Ayyubi", cat:"Khutbaat", meta:"Ifadaat · Single volume · Urdu", img:"images/book-731.jpg", bg:"#2a4a8a" },
+    { title:"Shama-e-Ilm ke Parwanon Se", urdu:"شمع علم کے پروانوں سے", author:"Hazrat Maulana Mufti Abul Qasim Nomani, tarteeb o tahqeeq Ibn Malik Ayyubi", cat:"Khutbaat", meta:"Ifadaat (Darul Uloom Deoband) · Single volume · Urdu", img:"images/book-731.jpg", bg:"#2a4a8a" },
+    { title:"Ulama-e-Kiram aur Asri Taqaze", urdu:"علماء کرام اور عصری تقاضے", author:"Hazrat Maulana Mufti Abul Qasim Nomani, tarteeb o tahqeeq Ibn Malik Ayyubi", cat:"Khutbaat", meta:"Ifadaat (Darul Uloom Deoband) · Single volume · Urdu", img:"images/book-732.jpg", bg:"#7a2e3a" },
+    { title:"Scattered Pearls", urdu:"", author:"Maulana Muhammad Yunus Palanpuri s/o Maulana Muhammad Umar Palanpuri", cat:"Tasawwuf & Spirituality", meta:"6 volumes (Parts 1–12) · English", img:"images/book-733.jpg", bg:"#8fb4dc" },
+    { title:"Manifestations of Truth (Mishkaat al-Masaabih, Arabic-English)", urdu:"مظاہر حق جدید شرح مشکوٰۃ المصابیح", author:"Shaykh Waliuddin Abu Abdullah Al-Khateeb Al-Tabrezi, translation & commentary Shaykh Nawab Qutbuddin Khan Dehlvi, English translation Rafiq Abdur Rahman", cat:"Hadith & Sunnah", meta:"5 volumes · Arabic-English · Revised edition", img:"images/book-734.jpg", bg:"#c9ced6" },
+    { title:"Dar-ul-Uloom Deoband ki Jame' wa Mukhtasar Tareekh (Revised & Enlarged Edition)", urdu:"دارالعلوم دیوبند کی جامع و مختصر تاریخ", author:"Maulana Mufti Abul Qasim Nomani (supervision), tarteeb Dr. Maulana Muhammad Allah Qasmi", cat:"Seerah & History", meta:"Revised & enlarged edition · Single volume · Urdu", img:"images/book-735.jpg", bg:"#4f8f3a" },
+    { title:"Fiqh-e-Ramadan", urdu:"فقہ رمضان", author:"Dr. Mufti Nadeem Ahmad, khalifa wa mujaz Hazrat Maulana Mufti Ahmad Khanpuri", cat:"Fiqh & Fatawa", meta:"4 volumes · Urdu", img:"images/book-736.jpg", bg:"#6fb0d8" },
+    { title:"Iman aur Us ke Taqaze", urdu:"ایمان اور اس کے تقاضے", author:"Hazrat Maulana Mufti Abul Qasim Nomani, tarteeb o tahqeeq Ibn Malik Ayyubi", cat:"Khutbaat", meta:"Ifadaat (Darul Uloom Deoband) · Single volume · Urdu", img:"images/book-737.jpg", bg:"#1b2a44" },
+    { title:"Lughat-ul-Quran (Mukammal, ma' Fehrist-ul-Alfaaz)", urdu:"مکمل لغات القرآن مع فہرست الفاظ", author:"Maulana Muhammad Abdur Rasheed Nomani, Maulana Syed Abdud Daim al-Jalali", cat:"Dictionaries / Grammar & Language Studies", meta:"2 volumes · Urdu", img:"images/book-738.jpg", bg:"#4d5a52", twoColor:true },
   ];
 
   /* DA_SEO_START — shared by this page and by build-seo.mjs (keep both markers) */
@@ -4634,7 +4641,7 @@
     tayyib:'طیب', zainul:'زین', abideen:'العابدین', sajjad:'سجاد', meerthi:'میرٹھی',
     ehsanullah:'احسان اللہ', shaiq:'شائق', qureshi:'قریشی', ejaz:'اعجاز', samadani:'صمدانی',
     // translators
-    sanaullah:'ثناء اللہ', mahmood:'محمود', farida:'فریدہ', khanam:'خانم', noor:'نور', anees:'انیس',
+    sanaullah:'ثناء اللہ', qasim:'قاسم', ayyubi:'ایوبی', malik:'مالک', rasheed:'رشید', daim:'دائم', jalali:'جلالی الجلالی', mahmood:'محمود', farida:'فریدہ', khanam:'خانم', noor:'نور', anees:'انیس',
     zahra:'زہرہ', baintner:'بینٹنر', sattar:'ستار', salam:'سلام', rahim:'رحیم', raheem:'رحیم', ghani:'غنی',
     // extra common
     madani:'مدنی', hussain:'حسین', husain:'حسین', rashid:'رشید', amin:'امین', anwar:'انور', shah:'شاہ',
@@ -4648,7 +4655,7 @@
     if(hit !== undefined) return hit;
     const out = [];
     const words = String(author).toLowerCase().replace(/['\u2019\u02BB]/g, '').split(/[^a-z]+/).filter(Boolean);
-    const JOIN = { abdul:'عبدال', abdur:'عبدال', abdus:'عبدال', abul:'ابوال', darul:'دارال' };
+    const JOIN = { abdul:'عبدال', abdur:'عبدال', abdus:'عبدال', abdud:'عبدال', abul:'ابوال', darul:'دارال' };
     words.forEach((w, i) => {
       if(AUTHOR_URDU[w]) out.push(AUTHOR_URDU[w]);
       // Urdu writes these as one word: عبدالرؤف، ابوالحسن، دارالعلوم
@@ -4699,7 +4706,7 @@
     if(!author) return '';
     let hit = _primaryAuthorCache.get(author);
     if(hit !== undefined) return hit;
-    const ROLE = '(?:trans\\.?|translated by|tr\\.?|tarjuma(?: wa sharh)?|comp\\.?|compiled by|under|incl\\.?|including|with|add\\.?|annot\\.?|hashiya|hashia|sharh|ed\\.?|talkhees|tasheel|tarteeb|tahqeeq|ma\'|dama\'at)';
+    const ROLE = '(?:trans\\.?|translated by|tr\\.?|tarjuma(?: wa sharh)?|comp\\.?|compiled by|under|incl\\.?|including|with|add\\.?|annot\\.?|hashiya|hashia|sharh|ed\\.?|talkhees|tasheel|tarteeb|tahqeeq|khalifa(?: wa mujaz)?|ma\'|dama\'at)';
     let s = String(author).replace(/\([^)]*\)/g, ' ');
     // drop a leading role word so the name that follows is treated as primary
     s = s.replace(new RegExp('^\\s*' + ROLE + '\\s+', 'i'), '');
