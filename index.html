@@ -1588,10 +1588,119 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   .da-note-sub{ display:none !important; }
+  .da-note.da-note-help{
+    align-items:flex-start;
+    border-radius:16px;
+    padding:10px 16px 11px 10px;
+    width:min(320px, calc(100vw - 28px));
+  }
+  .da-note.da-note-help .da-note-title{ white-space:normal; font-size:0.84rem; }
+  .da-note.da-note-action{ pointer-events:auto; }
+  .da-note-btn{
+    display:inline-block;
+    margin-top:9px;
+    padding:8px 18px;
+    border:1px solid #d9b86a;
+    border-radius:999px;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019);
+    color:#fbf3e0;
+    font-family:'Space Mono', monospace;
+    font-size:0.72rem;
+    font-weight:700;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .da-note-btn:active{ transform:scale(0.97); }
+  .da-note.da-note-help .da-note-sub{
+    display:block !important;
+    white-space:pre-line;
+    unicode-bidi:plaintext;
+    margin-top:3px;
+    font-family:'Source Serif 4', serif;
+    font-size:0.76rem;
+    line-height:1.35;
+    color:#6b4a22;
+  }
   @media (prefers-reduced-motion:reduce){
     .da-note{ transition:opacity .2s ease; transform:translate(-50%, 0); }
   }
 
+
+  /* Microphone permission pop-up (centre of the screen, impossible to miss) */
+  .da-mic-back{
+    position:fixed; inset:0; z-index:10002;
+    display:flex; align-items:center; justify-content:center;
+    padding:18px;
+    background:rgba(25,15,5,0.55);
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+  }
+  .da-mic-back.show{ opacity:1; pointer-events:auto; }
+  .da-mic-card{
+    position:relative;
+    width:min(360px, 100%);
+    max-height:calc(100vh - 36px); overflow-y:auto;
+    box-sizing:border-box;
+    padding:22px 20px 18px;
+    background:#fcf8ef;
+    border:1px solid rgba(169,133,58,0.7);
+    border-radius:20px;
+    box-shadow:0 24px 60px rgba(30,15,0,0.45);
+    text-align:center;
+    transform:translateY(14px) scale(.97);
+    transition:transform .3s cubic-bezier(.2,.9,.3,1.1);
+  }
+  .da-mic-back.show .da-mic-card{ transform:none; }
+  .da-mic-x{
+    position:absolute; top:8px; right:10px;
+    width:32px; height:32px; border:0; background:transparent;
+    font-size:22px; line-height:1; color:#7d6025; cursor:pointer;
+  }
+  .da-mic-ico{
+    width:54px; height:54px; margin:0 auto 10px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019); color:#f3d98b;
+    box-shadow:0 0 0 3px rgba(217,184,106,0.55);
+  }
+  .da-mic-ico svg{ width:26px; height:26px; }
+  .da-mic-title{ font-family:'Source Serif 4', serif; font-size:1.12rem; font-weight:700; color:#3a1a14; }
+  .da-mic-text{
+    margin-top:6px; font-family:'Source Serif 4', serif; font-size:0.92rem; line-height:1.45;
+    color:#5c4630; white-space:pre-line; unicode-bidi:plaintext;
+  }
+  .da-mic-steps{
+    margin:12px 0 4px; padding:10px 12px; text-align:left; border-radius:12px;
+    background:rgba(217,184,106,0.16); font-family:'Source Serif 4', serif;
+    font-size:0.86rem; line-height:1.45; color:#3a2a14;
+  }
+  .da-mic-steps b{ color:#7a1f2b; }
+  .da-mic-bar{
+    display:flex; align-items:center; gap:8px; margin:12px auto 2px; width:fit-content; max-width:100%;
+    padding:7px 12px 7px 8px; border-radius:999px; background:#ece6da; border:1px solid #d6cdbb;
+    font-family:'Space Mono', monospace; font-size:0.74rem; color:#444;
+  }
+  .da-mic-bar .pick{
+    display:flex; align-items:center; justify-content:center; width:30px; height:30px;
+    border-radius:50%; background:#fff; border:2px solid #b8283b; color:#333;
+    box-shadow:0 0 0 4px rgba(184,40,59,0.18); animation:daMicPulse 1.4s ease-in-out infinite;
+  }
+  .da-mic-bar .pick svg{ width:16px; height:16px; }
+  @keyframes daMicPulse{ 50%{ box-shadow:0 0 0 8px rgba(184,40,59,0.05); } }
+  .da-mic-hint{ font-family:'Source Serif 4', serif; font-size:0.78rem; font-style:italic; color:#7d6025; margin-top:5px; }
+  .da-mic-primary{
+    display:block; width:100%; margin-top:14px; padding:13px 14px;
+    border:1px solid #d9b86a; border-radius:999px; cursor:pointer;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019); color:#fbf3e0;
+    font-family:'Space Mono', monospace; font-size:0.8rem; font-weight:700; letter-spacing:0.02em;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .da-mic-primary:active{ transform:scale(.98); }
+  .da-mic-second{
+    display:block; width:100%; margin-top:8px; padding:9px; border:0; background:transparent; cursor:pointer;
+    font-family:'Source Serif 4', serif; font-size:0.84rem; color:#7d6025; text-decoration:underline;
+  }
+  .da-mic-warn{ margin-top:8px; font-family:'Source Serif 4', serif; font-size:0.82rem; color:#9a2a3b; }
   /* Install App banner */
   .da-install-banner{
     position:fixed;
@@ -5937,8 +6046,43 @@
     const statusTextEl = document.getElementById('aiStatusText');
     let statusTimer;
 
+    // Mic problems are explained in a readable card. The search box placeholder
+    // is only one short line, so a long message used to be cut to "Microphone…".
+    function micManualCard(inApp){ if(window.daMicModal) window.daMicModal('denied'); }
+    async function micAllowCard(inApp){
+      let st = 'unknown';
+      try{ st = (await navigator.permissions.query({ name:'microphone' })).state; }catch(e){}
+      if(st === 'denied' || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ micManualCard(inApp); return; }
+      if(window.daMicModal) window.daMicModal('prompt');
+    }
+
+    function voiceHelpCard(msg){
+      if(!window.daNotify) return;
+      const inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent || '');
+      if(/Microphone blocked|Mic didn.t respond|check your browser/i.test(msg)){ micAllowCard(inApp); return; }
+      let t = null;
+      if(/No microphone found/i.test(msg)){
+        t = ['No microphone found', 'Check that your phone\u2019s microphone works, or type your search instead.\n\u0627\u067E\u0646\u06D2 \u0641\u0648\u0646 \u06A9\u0627 \u0645\u0627\u0626\u06CC\u06A9 \u0686\u06CC\u06A9 \u06A9\u0631\u06CC\u06BA\u060C \u06CC\u0627 \u0679\u0627\u0626\u067E \u06A9\u0631 \u06A9\u06D2 \u062A\u0644\u0627\u0634 \u06A9\u0631\u06CC\u06BA\u06D4'];
+      } else if(/couldn.t start|slow to start|No sound reached/i.test(msg)){
+        t = ['Microphone is busy', 'Close other apps using the mic (calls, screen recorder), then tap the mic again.\n\u0645\u0627\u0626\u06CC\u06A9 \u0627\u0633\u062A\u0639\u0645\u0627\u0644 \u06A9\u0631\u0646\u06D2 \u0648\u0627\u0644\u06CC \u062F\u0648\u0633\u0631\u06CC \u0627\u06CC\u067E\u0633 (\u06A9\u0627\u0644\u060C \u0627\u0633\u06A9\u0631\u06CC\u0646 \u0631\u06CC\u06A9\u0627\u0631\u0688\u0631) \u0628\u0646\u062F \u06A9\u0631\u06CC\u06BA\u060C \u067E\u06BE\u0631 \u0645\u0627\u0626\u06CC\u06A9 \u062F\u0648\u0628\u0627\u0631\u06C1 \u062F\u0628\u0627\u0626\u06CC\u06BA\u06D4'];
+      } else if(/Voice needs/i.test(msg)){
+        t = ['Voice search not supported here', 'Open this page in Chrome or Safari, or type your search instead.\n\u06CC\u06C1 \u0635\u0641\u062D\u06C1 Chrome \u06CC\u0627 Safari \u0645\u06CC\u06BA \u06A9\u06BE\u0648\u0644\u06CC\u06BA\u060C \u06CC\u0627 \u0679\u0627\u0626\u067E \u06A9\u0631 \u06A9\u06D2 \u062A\u0644\u0627\u0634 \u06A9\u0631\u06CC\u06BA\u06D4'];
+      }
+      if(t) window.daNotify('micissue','mic',t[0],t[1],9000,true,{help:true});
+    }
+    window.daShortStatus = function(text, original){
+      if(!text || text === 'tap & speak a command') return original;
+      if(text.length <= 26) return text;
+      if(/Microphone blocked|Mic didn.t respond/i.test(text)) return 'Mic blocked';
+      if(/No microphone/i.test(text)) return 'No microphone found';
+      if(/couldn.t start|slow to start|No sound reached/i.test(text)) return 'Mic busy';
+      if(/Voice needs/i.test(text)) return 'Voice not supported here';
+      return text.slice(0, 24).trim() + '\u2026';
+    };
+
     function showVoiceStatus(msg, persist){
       statusTextEl.textContent = msg;
+      voiceHelpCard(msg);
       if(!persist){
         clearTimeout(statusTimer);
         statusTimer = setTimeout(() => {
@@ -6614,6 +6758,7 @@
 
     voiceBtn.addEventListener('click', () => {
       if(listening){ try{ recognition.stop(); } catch(err){} return; }
+      if(window.__daMicState === 'denied' && window.daMicModal){ window.daMicModal('denied'); return; }
       retriedAudio = false;
 
       if(micPrimed || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
@@ -6782,7 +6927,7 @@
       if(statusEl){
         const statusObserver = new MutationObserver(() => {
           const text = statusEl.textContent;
-          aiInput.placeholder = text && text !== 'tap & speak a command' ? text : originalPlaceholder;
+          aiInput.placeholder = window.daShortStatus ? window.daShortStatus(text, originalPlaceholder) : originalPlaceholder;
         });
         statusObserver.observe(statusEl, { childList: true, characterData: true, subtree: true });
       }
@@ -6802,7 +6947,7 @@
       if(statusEl2){
         const catStatusObserver = new MutationObserver(() => {
           const text = statusEl2.textContent;
-          mainCatSearch.placeholder = text && text !== 'tap & speak a command' ? text : originalCatPlaceholder;
+          mainCatSearch.placeholder = window.daShortStatus ? window.daShortStatus(text, originalCatPlaceholder) : originalCatPlaceholder;
         });
         catStatusObserver.observe(statusEl2, { childList: true, characterData: true, subtree: true });
       }
@@ -7240,7 +7385,7 @@
     speaker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
     cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 10.5h9.5l2-7.5H6.2"/><circle cx="9" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>'
   };
-  window.daNotify=function(key,icon,title,sub,ms,repeat){
+  window.daNotify=function(key,icon,title,sub,ms,repeat,opts){
     try{
       if(!repeat){
         if(shownKeys[key]) return;
@@ -7259,6 +7404,15 @@
       var map={'🎤':'mic','🔊':'speaker','🛒':'cart'};
       var k=ICONS[icon]?icon:map[icon];
       if(k){ ic.innerHTML=ICONS[k]; } else { ic.textContent=icon||'✦'; }
+      n.classList.toggle('da-note-help', !!(opts && opts.help));
+      n.classList.toggle('da-note-action', !!(opts && opts.action));
+      var oldBtn=n.querySelector('.da-note-btn'); if(oldBtn) oldBtn.remove();
+      if(opts && opts.action){
+        var bt=document.createElement('button');
+        bt.type='button'; bt.className='da-note-btn'; bt.textContent=opts.action.label;
+        bt.addEventListener('click', function(){ try{ opts.action.onClick(bt); }catch(e){} });
+        n.querySelector('.da-note-text').appendChild(bt);
+      }
       n.querySelector('.da-note-title').textContent=title||'';
       var s=n.querySelector('.da-note-sub'); s.textContent=sub||''; s.style.display=sub?'block':'none';
       clearTimeout(timer);
@@ -7267,6 +7421,87 @@
       requestAnimationFrame(function(){ requestAnimationFrame(function(){ n.classList.add('show','run'); }); });
       timer=setTimeout(function(){ n.classList.remove('show','run'); }, ms);
     }catch(e){}
+  };
+})();
+</script>
+<script>
+/* Microphone permission pop-up. Shows in the middle of the screen when voice
+   search needs the mic. If the browser can still ask, one button opens its own
+   "Allow" box. If the site was blocked earlier, the page cannot change that
+   (browser rule), so the pop-up shows a picture of the icon to tap. */
+(function(){
+  var MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+  var SLIDERS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>';
+  var state='unknown', back=null;
+  window.__daMicState='unknown';
+  try{
+    navigator.permissions.query({name:'microphone'}).then(function(r){
+      state=window.__daMicState=r.state;
+      r.onchange=function(){ state=window.__daMicState=r.state; };
+    }).catch(function(){});
+  }catch(e){}
+
+  function close(){ if(back){ back.classList.remove('show'); } }
+  function build(){
+    if(back) return;
+    back=document.createElement('div'); back.className='da-mic-back'; back.id='daMicModal';
+    back.setAttribute('role','dialog'); back.setAttribute('aria-modal','true');
+    back.addEventListener('click',function(e){ if(e.target===back) close(); });
+    document.body.appendChild(back);
+  }
+  function inAppBrowser(){ return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent||''); }
+  function fill(html){ build(); back.innerHTML='<div class="da-mic-card"><button class="da-mic-x" type="button" aria-label="Close">\u00D7</button>'+html+'</div>'; back.querySelector('.da-mic-x').onclick=close; }
+  function show(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ back.classList.add('show'); }); }); }
+
+  function askView(){
+    fill('<div class="da-mic-ico">'+MIC+'</div>'+
+      '<div class="da-mic-title">Allow the microphone</div>'+
+      '<div class="da-mic-text">Voice search needs your microphone. Tap the button, then choose \u201CAllow\u201D.\n\u0648\u0627\u0626\u0633 \u0633\u0631\u0686 \u06A9\u06D2 \u0644\u06CC\u06D2 \u0645\u0627\u0626\u06CC\u06A9 \u06A9\u06CC \u0627\u062C\u0627\u0632\u062A \u0686\u0627\u06C1\u06CC\u06D2\u06D4 \u0646\u06CC\u0686\u06D2 \u0628\u0679\u0646 \u062F\u0628\u0627\u0626\u06CC\u06BA\u060C \u067E\u06BE\u0631 Allow \u0686\u0646\u06CC\u06BA\u06D4</div>'+
+      '<button class="da-mic-primary" type="button">Allow microphone \u00B7 \u0645\u0627\u0626\u06CC\u06A9 \u06A9\u06CC \u0627\u062C\u0627\u0632\u062A \u062F\u06CC\u06BA</button>'+
+      '<button class="da-mic-second" type="button">Not now \u00B7 \u0627\u0628\u06BE\u06CC \u0646\u06C1\u06CC\u06BA</button>');
+    var card=back.querySelector('.da-mic-card');
+    card.querySelector('.da-mic-second').onclick=close;
+    card.querySelector('.da-mic-primary').onclick=function(){
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+        try{ s.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+        state=window.__daMicState='granted'; close();
+        var vb=document.getElementById('voiceBtn')||document.querySelector('[data-voice-btn], .ai-mic, #aiMic');
+        if(window.daNotify) window.daNotify('micok','mic','Microphone allowed','Now tap the mic and speak.\n\u0627\u0628 \u0645\u0627\u0626\u06CC\u06A9 \u062F\u0628\u0627 \u06A9\u0631 \u0628\u0648\u0644\u06CC\u06BA\u06D4',4500,true,{help:true});
+      }).catch(function(){ state=window.__daMicState='denied'; blockedView(); });
+    };
+  }
+  function blockedView(note){
+    var app=inAppBrowser();
+    var steps = app
+      ? '<b>1.</b> Tap \u22EE (or the share icon) at the top.<br><b>2.</b> Choose <b>Open in Chrome</b> (or Safari).<br><b>3.</b> Tap the mic there and press <b>Allow</b>.'
+      : '<b>1.</b> Tap the icon shown above (left of the address bar).<br><b>2.</b> Open <b>Permissions</b> \u2192 <b>Microphone</b> \u2192 choose <b>Allow</b>.<br><b>3.</b> Come back here and press <b>Try again</b>.';
+    var ur = app
+      ? '\u0622\u067E \u06A9\u0633\u06CC \u062F\u0648\u0633\u0631\u06CC \u0627\u06CC\u067E \u06A9\u06D2 \u0627\u0646\u062F\u0631 \u06C1\u06CC\u06BA\u06D4 \u06C1\u0627\u0626\u06D2 \u06A9\u0627 \u0646\u0634\u0627\u0646 \u062F\u0628\u0627 \u06A9\u0631 Open in Chrome \u0686\u0646\u06CC\u06BA\u060C \u067E\u06BE\u0631 \u0648\u06C1\u0627\u06BA \u0645\u0627\u0626\u06CC\u06A9 \u062F\u0628\u0627 \u06A9\u0631 Allow \u06A9\u0631\u06CC\u06BA\u06D4'
+      : '\u0627\u0648\u067E\u0631 \u062F\u06A9\u06BE\u0627\u0626\u06D2 \u06AF\u0626\u06D2 \u0646\u0634\u0627\u0646 \u067E\u0631 \u0679\u06CC\u067E \u06A9\u0631\u06CC\u06BA\u060C Permissions \u0645\u06CC\u06BA Microphone \u06A9\u0648 Allow \u06A9\u0631\u06CC\u06BA\u060C \u067E\u06BE\u0631 \u0648\u0627\u067E\u0633 \u0622 \u06A9\u0631 Try again \u062F\u0628\u0627\u0626\u06CC\u06BA\u06D4';
+    fill('<div class="da-mic-ico">'+MIC+'</div>'+
+      '<div class="da-mic-title">Microphone is off for this site</div>'+
+      '<div class="da-mic-text">\u0627\u0633 \u0633\u0627\u0626\u0679 \u06A9\u06D2 \u0644\u06CC\u06D2 \u0645\u0627\u0626\u06CC\u06A9 \u0628\u0646\u062F \u06C1\u06D2</div>'+
+      (app?'':'<div class="da-mic-bar"><span class="pick">'+SLIDERS+'</span><span>darulishaatglobal.com</span></div><div class="da-mic-hint">Tap this icon \u00B7 \u06CC\u06C1 \u0646\u0634\u0627\u0646 \u062F\u0628\u0627\u0626\u06CC\u06BA (\u062A\u0627\u0644\u0627 \u06CC\u0627 \u0633\u0644\u0627\u0626\u0688\u0631)</div>')+
+      '<div class="da-mic-steps">'+steps+'</div>'+
+      '<div class="da-mic-text">'+ur+'</div>'+
+      (note?'<div class="da-mic-warn">'+note+'</div>':'')+
+      '<button class="da-mic-primary" type="button">Try again \u00B7 \u062F\u0648\u0628\u0627\u0631\u06C1 \u06A9\u0648\u0634\u0634 \u06A9\u0631\u06CC\u06BA</button>'+
+      '<button class="da-mic-second" type="button">Type instead \u00B7 \u0679\u0627\u0626\u067E \u06A9\u0631 \u06A9\u06D2 \u062A\u0644\u0627\u0634 \u06A9\u0631\u06CC\u06BA</button>');
+    var card=back.querySelector('.da-mic-card');
+    card.querySelector('.da-mic-second').onclick=function(){ close(); var i=document.getElementById('catSearch')||document.getElementById('aiSearchInput'); if(i){ try{ i.scrollIntoView({block:'center'}); i.focus(); }catch(e){} } };
+    card.querySelector('.da-mic-primary').onclick=function(){
+      var btn=this; btn.textContent='\u2026';
+      var done=function(st){
+        state=window.__daMicState=st;
+        if(st==='granted'||st==='prompt'){ close(); if(st==='prompt'){ askView(); show(); } else { var b=document.getElementById('voiceBtn'); if(b) b.click(); } }
+        else { blockedView('Still blocked. After changing it, reload the page.\n\u0627\u0628\u06BE\u06CC \u0628\u06BE\u06CC \u0628\u0646\u062F \u06C1\u06D2\u06D4 \u062A\u0628\u062F\u06CC\u0644\u06CC \u06A9\u06D2 \u0628\u0639\u062F \u0635\u0641\u062D\u06C1 \u062F\u0648\u0628\u0627\u0631\u06C1 \u06A9\u06BE\u0648\u0644\u06CC\u06BA\u06D4'); }
+      };
+      try{ navigator.permissions.query({name:'microphone'}).then(function(r){ done(r.state); }).catch(function(){ done('denied'); }); }catch(e){ done('denied'); }
+    };
+  }
+  window.daMicModal=function(kind){
+    if(kind==='denied'||inAppBrowser()&&kind!=='prompt'){ blockedView(); } else { askView(); }
+    show();
   };
 })();
 </script>
