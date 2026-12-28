@@ -1701,6 +1701,34 @@
     font-family:'Source Serif 4', serif; font-size:0.84rem; color:#7d6025; text-decoration:underline;
   }
   .da-mic-warn{ margin-top:8px; font-family:'Source Serif 4', serif; font-size:0.82rem; color:#9a2a3b; }
+  /* "No match": a small capsule like the other notifications, with a WhatsApp shortcut */
+  .nr-wrap{ display:flex; justify-content:center; padding:10px 12px 22px; }
+  .nr-pill{
+    display:flex; align-items:center; gap:10px; box-sizing:border-box;
+    width:min(340px, 100%); padding:7px 8px 7px 8px;
+    background:rgba(255,252,245,0.85);
+    border:1px solid rgba(169,133,58,0.55); border-radius:999px;
+    box-shadow:0 8px 20px rgba(70,45,10,0.12);
+  }
+  .nr-ico{
+    display:flex; align-items:center; justify-content:center; flex:none;
+    width:30px; height:30px; border-radius:50%;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019); color:#f3d98b;
+  }
+  .nr-ico svg{ width:15px; height:15px; }
+  .nr-text{ display:flex; flex-direction:column; min-width:0; flex:1; line-height:1.25; text-align:left; }
+  .nr-ur{ font-family:'Noto Nastaliq Urdu','Source Serif 4',serif; font-size:0.86rem; font-weight:600; color:#3a1a14; line-height:1.7; }
+  .nr-term{
+    font-family:'Space Mono', monospace; font-size:0.66rem; color:#7d6025;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .nr-wa{
+    display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 13px 6px 11px;
+    border-radius:999px; background:#1f9d57; color:#fff; text-decoration:none;
+    font-family:'Noto Nastaliq Urdu','Source Serif 4',serif; font-size:0.8rem; font-weight:600; white-space:nowrap; line-height:1.8;
+  }
+  .nr-wa svg{ width:14px; height:14px; flex:none; }
+  .nr-wa:active{ transform:scale(.97); }
   /* Install App banner */
   .da-install-banner{
     position:fixed;
@@ -4840,6 +4868,30 @@
     return kept.length ? kept : words;
   }
 
+  // Words people add when they talk to the search box like a person
+  // ("mujhe ... chahiye", "looking for ..."). Used ONLY as a fallback when the
+  // normal search found nothing, so searches that work today are unchanged.
+  const _FILLER_RAW = ['please','show','me','find','looking','look','for','want','need','any','available','the','i','am','iam','is','are','there','do','you','have','kindly','book','books','pdf','download','free','complete','full','buy','order','price','hello','hi','assalam','assalamu','walekum','alaikum','salam',
+    'mujhe','mujhy','mjhe','mjhy','mere','liye','lye','chahiye','chahie','chahiya','chahiyen','chaiye','chahiyay','dikhao','dikhain','dikhaiye','batao','bataiye','hai','hain','he','ki','ka','ke','ko','ek','aur','mein','main','se','par','per','wali','wala','kitab','kitaab','kitabein','kitabain','kutub','jo','ji','plz','aap','aapki','aapke','kya','koi','mil','milegi','milega','sakti','sakta',
+    'مجھے','چاہیے','چاہئیے','چاہیئے','دکھائیں','دکھاؤ','بتائیں','ہے','ہیں','کی','کا','کے','کو','اور','میں','سے','پر','والی','والا','کتاب','کتابیں','جی','براہ','مہربانی','کوئی'];
+  const _fillerRawSet = new Set(_FILLER_RAW);
+  // Takes the RAW typed/spoken text, drops filler words, then normalises what is
+  // left. (Comparing after normalising made unrelated words collide, e.g. the
+  // filler "there" and the Roman-Urdu word "teri".)
+  function stripFillerFromRaw(rawText){
+    const kept = String(rawText || '').toLowerCase().split(/\s+/)
+      .filter(w => w && !_fillerRawSet.has(w.replace(/[^\p{L}\p{N}]/gu, '')));
+    return dropHonorifics(normalizeSearchText(kept.join(' ')).split(' ').filter(w => w.length > 1));
+  }
+  // Exact word, or a one-letter spelling slip on words of 5+ letters.
+  function closeWordMatch(w, words){
+    if(words.includes(w)) return true;
+    if(w.length < 5) return false;
+    return words.some(x => x.length >= 5 && Math.abs(x.length - w.length) <= 1 && levenshtein(w, x) <= 1);
+  }
+  const _TITLE_STOP = new Set(['the','and','of','in','to','for','ul','al','wa','ki','ka','ke','ma','bi','fi','min','ala','sharh','urdu'].map(w => normalizeSearchText(w)));
+  const _hayCache = new WeakMap();
+
   function getFilteredBooks(){
     // Defensive wrapper: any unexpected shape in CATALOGUE or a search/DOM
     // failure should degrade to "no results" rather than crashing the page.
@@ -4849,16 +4901,25 @@
         return [];
       }
 
-      const q = normalizeSearchText(fixVoiceNameMishears((catSearch?.value || '').trim()));
+      const rawQ = fixVoiceNameMishears((catSearch?.value || '').trim());
+      const q = normalizeSearchText(rawQ);
       const qWords = dropHonorifics(q.split(' ').filter(w => w.length > 1));
 
       // Author names are stored in English only, so an Urdu query such as
       // "تقی عثمانی" could never match them. Append the Urdu spelling of any
       // well-known name word found in the author field to the searchable text,
       // and map common voice mis-hearings of "Taqi" (e.g. "takrir") back to it.
-      const haystackOf = b => normalizeSearchText(
-        `${b?.title || ''} ${b?.urdu || ''} ${b?.author || ''} ${authorUrduAliases(b?.author)} ${b?.cat || ''}`
-      );
+      const haystackOf = b => {
+        if(!b) return '';
+        let h = _hayCache.get(b);
+        if(h === undefined){
+          h = normalizeSearchText(
+            `${b.title || ''} ${b.urdu || ''} ${b.author || ''} ${authorUrduAliases(b.author)} ${b.cat || ''}`
+          );
+          _hayCache.set(b, h);
+        }
+        return h;
+      };
 
       let filtered = CATALOGUE.filter(b => {
         if(!b) return false;
@@ -4888,6 +4949,17 @@
         if(primary.length) filtered = primary;
       }
 
+      // Conversational queries ("mujhe ... chahiye", "looking for ..."): if the
+      // normal search found nothing, drop the filler words and try again.
+      let keptWords = null;
+      if(!filtered.length && qWords.length >= 2){
+        const kept = stripFillerFromRaw(rawQ);
+        if(kept.length && kept.length < qWords.length){
+          keptWords = kept;
+          filtered = CATALOGUE.filter(b => b && matchesActiveFilter(b) && kept.every(w => haystackOf(b).includes(w)));
+        }
+      }
+
       // Fuzzy fallback: if the strict pass found nothing but there was a real
       // query, retry allowing each query word to fuzzy-match (small edit
       // distance) against individual words in the haystack. Catches cases
@@ -4898,8 +4970,23 @@
           const matchesFilter = matchesActiveFilter(b);
           const haystack = haystackOf(b);
           const haystackWords = haystack.split(' ').filter(Boolean);
-          const matchesQuery = qWords.every(w => fuzzyWordMatch(w, haystackWords));
+          const matchesQuery = (keptWords && keptWords.length >= 2 ? keptWords : qWords).every(w => fuzzyWordMatch(w, haystackWords));
           return matchesFilter && matchesQuery;
+        });
+      }
+
+      // Title contained in the query: a long spoken/typed sentence that still
+      // contains a whole book title (e.g. "Imam Abu Hanifa Life and Works"
+      // for the book "Imam Abu Hanifah"). Every word of a 2+ word title must
+      // appear in the query (one-letter spelling slips allowed).
+      if(!filtered.length && qWords.length >= 2){
+        const Q = (keptWords && keptWords.length >= 1) ? keptWords : qWords;
+        filtered = CATALOGUE.filter(b => {
+          if(!b || !matchesActiveFilter(b)) return false;
+          return [b.title, b.urdu].some(t => {
+            const tw = normalizeSearchText(t || '').split(' ').filter(w => w.length >= 3 && !_TITLE_STOP.has(w));
+            return tw.length >= 2 && tw.every(w => closeWordMatch(w, Q));
+          });
         });
       }
 
@@ -5642,11 +5729,32 @@
       <div class="no-results-message" style="grid-column:1/-1; text-align:center; padding:48px 16px; color:var(--muted,#777);">
         <p style="font-size:1.1rem; margin:0;">اس زمرے میں کوئی کتاب نہیں ملی</p>
       </div>`;
+    // When the visitor typed or spoke something, offer to ask on WhatsApp.
+    const noResultsFor = (term) => {
+      const safe = String(term).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const msg = `Assalamu alaikum, I searched for \u201C${term}\u201D on your website but could not find it. Do you have this book?`;
+      const href = 'https://wa.me/923178223345?text=' + encodeURIComponent(msg);
+      return `
+      <div class="nr-wrap" style="grid-column:1/-1;">
+        <div class="nr-pill" role="status">
+          <span class="nr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span>
+          <span class="nr-text">
+            <span class="nr-ur">\u06A9\u0648\u0626\u06CC \u06A9\u062A\u0627\u0628 \u0646\u06C1\u06CC\u06BA \u0645\u0644\u06CC</span>
+            <span class="nr-term">\u201C${safe}\u201D</span>
+          </span>
+          <a class="nr-wa" href="${href}" target="_blank" rel="noopener" aria-label="Ask on WhatsApp">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-1.4-.7-2.4-1.3-3.3-2.9-.2-.3.2-.3.6-1 .1-.1 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+            <span>\u067E\u0648\u0686\u06BE\u06CC\u06BA</span>
+          </a>
+        </div>
+      </div>`;
+    };
     try {
       if(!cardGrid) return;
       const filtered = getFilteredBooks();
       const toShow = filtered.slice(0, visibleCount);
-      cardGrid.innerHTML = toShow.length ? toShow.map(bookCardHTML).join('') : NO_RESULTS_HTML;
+      const typedTerm = ((catSearch && catSearch.value) || '').trim();
+      cardGrid.innerHTML = toShow.length ? toShow.map(bookCardHTML).join('') : (typedTerm.length >= 2 ? noResultsFor(typedTerm) : NO_RESULTS_HTML);
       updateLoadMoreUI(filtered.length, toShow.length);
       fitAllCoverPhotos();
       observeBookCardImpressions();
@@ -5749,7 +5857,10 @@
     clearTimeout(analyticsSearchTimer);
     analyticsSearchTimer = setTimeout(() => {
       const term = catSearch.value.trim();
-      if(term){
+      // Skip fragments (< 3 characters) and repeats of the last logged term,
+      // so half-typed words and re-renders are not counted as searches.
+      if(term && term.length >= 3 && term !== window.__daLastLoggedTerm){
+        window.__daLastLoggedTerm = term;
         const resultsCount = getFilteredBooks().length;
         trackEvent('search', {
           search_term: term,
@@ -5760,10 +5871,16 @@
         // split into its own event so it's a one-click report instead of
         // a manual filter on the general 'search' event.
         if(resultsCount === 0){
-          trackEvent('search_no_results', { search_term: term });
+          // A word still being typed (new term just extends/shortens the last
+          // failed one a moment ago) is the same attempt, not a new failure.
+          const prev = window.__daLastNoRes, now = Date.now();
+          const sameAttempt = prev && (now - prev.t) < 15000 &&
+            (term.toLowerCase().startsWith(prev.term.toLowerCase()) || prev.term.toLowerCase().startsWith(term.toLowerCase()));
+          window.__daLastNoRes = { term: term, t: now };
+          if(!sameAttempt) trackEvent('search_no_results', { search_term: term });
         }
       }
-    }, 1000);
+    }, 1500);
   });
   renderCatalogue();
 
@@ -7406,6 +7523,13 @@
       var k=ICONS[icon]?icon:map[icon];
       if(k){ ic.innerHTML=ICONS[k]; } else { ic.textContent=icon||'✦'; }
       n.classList.toggle('da-note-help', !!(opts && opts.help));
+      // Sit just under the header when it is on screen, otherwise at the very
+      // top - so the capsule never lands on top of the search bar.
+      try{
+        var hd=document.querySelector('header, .site-header, .nav-row');
+        var hb=hd?Math.max(0,hd.getBoundingClientRect().bottom):0;
+        n.style.top='calc(max(8px, env(safe-area-inset-top, 0px) + 6px) + '+Math.round(hb)+'px)';
+      }catch(e){}
       n.classList.toggle('da-note-action', !!(opts && opts.action));
       var oldBtn=n.querySelector('.da-note-btn'); if(oldBtn) oldBtn.remove();
       if(opts && opts.action){
