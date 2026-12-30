@@ -95,10 +95,26 @@
   // trackEvent() helper further down the page has been defined, so they
   // use their own tiny inline sender straight to Umami rather than relying
   // on load order.
+  // Where is the visitor? Added to every analytics event so problems can be
+  // split by place: 'app' (installed), 'inapp' (Facebook/Instagram/WhatsApp
+  // browser) or 'browser' (normal Chrome/Safari).
+  function daCtx(){
+    try{ if((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone) return 'app'; }catch(e){}
+    return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent || '') ? 'inapp' : 'browser';
+  }
+  window.__daCtx = daCtx();
+  // Owner switch: open the site once with ?notrack=1 to stop counting visits from
+  // this phone (your own testing); ?notrack=0 turns counting back on.
+  try{
+    var _nt = new URLSearchParams(location.search).get('notrack');
+    if(_nt === '1') localStorage.setItem('umami.disabled', '1');
+    else if(_nt === '0') localStorage.removeItem('umami.disabled');
+    window.__daNoTrack = _nt;
+  }catch(e){}
   function daTrackEarly(name, params){
     try{
       if (typeof umami !== 'undefined' && umami && typeof umami.track === 'function'){
-        umami.track(name, params || {});
+        umami.track(name, Object.assign({ ctx: window.__daCtx }, params || {}));
       }
     }catch(err){}
   }
@@ -1596,6 +1612,15 @@
   }
   .da-note.da-note-help .da-note-title{ white-space:normal; font-size:0.84rem; }
   .da-note.da-note-action{ pointer-events:auto; }
+  .da-note.da-note-chip{ pointer-events:auto; padding-right:6px; }
+  .da-note-chipbtn{
+    flex:none; margin-left:4px; border:0; cursor:pointer;
+    padding:5px 13px; border-radius:999px;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019); color:#fbf3e0;
+    font-family:'Noto Nastaliq Urdu','Source Serif 4',serif; font-size:0.76rem; font-weight:600; line-height:1.8; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .da-note-chipbtn:active{ transform:scale(.96); }
   .da-note-btn{
     display:inline-block;
     margin-top:9px;
@@ -1729,6 +1754,38 @@
   }
   .nr-wa svg{ width:14px; height:14px; flex:none; }
   .nr-wa:active{ transform:scale(.97); }
+  /* Small mic capsule (replaces the big pop-up for the common cases) */
+  .da-cap{
+    position:fixed; left:50%; top:76px; z-index:10003;
+    transform:translate(-50%,-14px);
+    display:flex; align-items:center; gap:9px;
+    width:min(360px, calc(100vw - 20px)); box-sizing:border-box;
+    padding:6px 8px 6px 7px;
+    background:rgba(255,252,245,0.94);
+    -webkit-backdrop-filter:blur(12px) saturate(1.3); backdrop-filter:blur(12px) saturate(1.3);
+    border:1px solid rgba(169,133,58,0.6); border-radius:999px;
+    box-shadow:0 10px 26px rgba(70,45,10,0.2);
+    opacity:0; pointer-events:none;
+    transition:transform .4s cubic-bezier(.2,.9,.3,1.15), opacity .25s ease;
+  }
+  .da-cap.show{ opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+  .da-cap-ico{
+    display:flex; align-items:center; justify-content:center; flex:none;
+    width:30px; height:30px; border-radius:50%;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019); color:#f3d98b;
+  }
+  .da-cap-ico svg{ width:15px; height:15px; }
+  .da-cap-text{ display:flex; flex-direction:column; min-width:0; flex:1; line-height:1.2; text-align:left; }
+  .da-cap-ur{ font-family:'Noto Nastaliq Urdu','Source Serif 4',serif; font-size:0.84rem; font-weight:600; color:#3a1a14; line-height:1.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .da-cap-en{ font-family:'Space Mono', monospace; font-size:0.6rem; color:#7d6025; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .da-cap-btn{
+    flex:none; border:0; cursor:pointer; padding:6px 14px; border-radius:999px;
+    background:linear-gradient(145deg,#9a2a3b,#5a1019); color:#fbf3e0;
+    font-family:'Noto Nastaliq Urdu','Source Serif 4',serif; font-size:0.8rem; font-weight:600; line-height:1.8; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .da-cap-btn:active{ transform:scale(.96); }
+  .da-cap-x{ flex:none; width:24px; height:24px; border:0; background:transparent; color:#7d6025; font-size:18px; line-height:1; cursor:pointer; }
   /* Install App banner */
   .da-install-banner{
     position:fixed;
@@ -3581,6 +3638,7 @@
           flatParams[k] = v;
         });
       }
+      flatParams.ctx = window.__daCtx || 'browser';
       umami.track(name, flatParams);
     }
   }
@@ -5579,7 +5637,13 @@
   function addToCart(id, qty = 1){
     cart[id] = (cart[id] || 0) + qty;
     onCartChange();
-    if(window.daNotify) window.daNotify('cart','🛒','Added to cart','Tap the cart to order on WhatsApp',2200,true);
+    if(window.daNotify) window.daNotify('cart','🛒','Added to cart','',4500,true,{ chip:{
+      label:'\u06A9\u0627\u0631\u0679 \u062F\u06CC\u06A9\u06BE\u06CC\u06BA',
+      onClick:function(){
+        try{ if(window.umami && umami.track) umami.track('cart_capsule_click'); }catch(e){}
+        var t=document.getElementById('cartToggle'); if(t) t.click();
+      }
+    } });
   }
   function decrementCartItem(id){
     if(!cart[id]) return;
@@ -7494,6 +7558,29 @@
 </script>
 
 <script>
+(function(){
+  // A tap on the "ask on WhatsApp" capsule (no book found) = a book request.
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest && e.target.closest('.nr-wa');
+    if(!a) return;
+    try{
+      if(window.umami && typeof umami.track === 'function'){
+        var t = ((document.getElementById('catSearch') || {}).value || '').trim().slice(0, 100);
+        umami.track('book_request_click', { search_term: t, ctx: window.__daCtx || 'browser' });
+      }
+    }catch(err){}
+  }, true);
+  // Confirmation when the owner switch (?notrack=1 / 0) was used.
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      if(!window.daNotify) return;
+      if(window.__daNoTrack === '1') window.daNotify('notrack','\u2713','Counting is OFF on this phone','Your visits are not recorded.',4000,true,{help:true});
+      else if(window.__daNoTrack === '0') window.daNotify('notrack','\u2713','Counting is ON again','',3000,true);
+    }, 1500);
+  });
+})();
+</script>
+<script>
 /* Top notifications that point people to site features. Each hint shows once
    per browser session, except the cart confirmation. Never throws. */
 (function(){
@@ -7505,6 +7592,10 @@
   };
   window.daNotify=function(key,icon,title,sub,ms,repeat,opts){
     try{
+      // The welcome-audio message must not replace an "Added to cart" capsule that
+      // still has its View-cart button showing.
+      if(key==='audio' && window.__daChipUntil && Date.now() < window.__daChipUntil) return;
+      if(opts && opts.chip) window.__daChipUntil = Date.now() + (ms||3200);
       if(!repeat){
         if(shownKeys[key]) return;
         shownKeys[key]=true;
@@ -7531,6 +7622,17 @@
         n.style.top='calc(max(8px, env(safe-area-inset-top, 0px) + 6px) + '+Math.round(hb)+'px)';
       }catch(e){}
       n.classList.toggle('da-note-action', !!(opts && opts.action));
+      n.classList.toggle('da-note-chip', !!(opts && opts.chip));
+      var oldChip=n.querySelector('.da-note-chipbtn'); if(oldChip) oldChip.remove();
+      if(opts && opts.chip){
+        var cb=document.createElement('button');
+        cb.type='button'; cb.className='da-note-chipbtn'; cb.textContent=opts.chip.label;
+        cb.addEventListener('click', function(){
+          try{ opts.chip.onClick(); }catch(e){}
+          try{ n.classList.remove('show','run'); }catch(e){}
+        });
+        n.appendChild(cb);
+      }
       var oldBtn=n.querySelector('.da-note-btn'); if(oldBtn) oldBtn.remove();
       if(opts && opts.action){
         var bt=document.createElement('button');
@@ -7574,6 +7676,17 @@
     back.addEventListener('click',function(e){ if(e.target===back) close(); });
     document.body.appendChild(back);
   }
+  function isAndroid(){ return /Android/i.test(navigator.userAgent||''); }
+  function copyLink(btn){
+    var url=window.location.href.split('#')[0];
+    var ok=function(){ btn.textContent='Link copied \u2713 \u00B7 \u0644\u0646\u06A9 \u06A9\u0627\u067E\u06CC \u06C1\u0648 \u06AF\u06CC\u0627'; };
+    var fallback=function(){
+      try{ var t=document.createElement('textarea'); t.value=url; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); ok(); }catch(e){}
+    };
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok,fallback); else fallback();
+    }catch(e){ fallback(); }
+  }
   function inAppBrowser(){ return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent||''); }
   function fill(html){ build(); back.innerHTML='<div class="da-mic-card"><button class="da-mic-x" type="button" aria-label="Close">\u00D7</button>'+html+'</div>'; back.querySelector('.da-mic-x').onclick=close; }
   function show(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ back.classList.add('show'); }); }); }
@@ -7601,7 +7714,7 @@
       ? '<b>1.</b> Tap \u22EE (or the share icon) at the top.<br><b>2.</b> Choose <b>Open in Chrome</b> (or Safari).<br><b>3.</b> Tap the mic there and press <b>Allow</b>.'
       : '<b>1.</b> Tap the icon shown above (left of the address bar).<br><b>2.</b> Open <b>Permissions</b> \u2192 <b>Microphone</b> \u2192 choose <b>Allow</b>.<br><b>3.</b> Come back here and press <b>Try again</b>.';
     var ur = app
-      ? '\u0622\u067E \u06A9\u0633\u06CC \u062F\u0648\u0633\u0631\u06CC \u0627\u06CC\u067E \u06A9\u06D2 \u0627\u0646\u062F\u0631 \u06C1\u06CC\u06BA\u06D4 \u06C1\u0627\u0626\u06D2 \u06A9\u0627 \u0646\u0634\u0627\u0646 \u062F\u0628\u0627 \u06A9\u0631 Open in Chrome \u0686\u0646\u06CC\u06BA\u060C \u067E\u06BE\u0631 \u0648\u06C1\u0627\u06BA \u0645\u0627\u0626\u06CC\u06A9 \u062F\u0628\u0627 \u06A9\u0631 Allow \u06A9\u0631\u06CC\u06BA\u06D4'
+      ? '\u0622\u067E \u06A9\u0633\u06CC \u062F\u0648\u0633\u0631\u06CC \u0627\u06CC\u067E \u06A9\u06D2 \u0627\u0646\u062F\u0631 \u06C1\u06CC\u06BA\u06D4 \u0627\u0648\u067E\u0631 \u22EE \u06CC\u0627 \u0634\u06CC\u0626\u0631 \u06A9\u06D2 \u0646\u0634\u0627\u0646 \u067E\u0631 \u0679\u06CC\u067E \u06A9\u0631 \u06A9\u06D2 Open in Chrome \u0686\u0646\u06CC\u06BA\u060C \u067E\u06BE\u0631 \u0648\u06C1\u0627\u06BA \u0645\u0627\u0626\u06CC\u06A9 \u062F\u0628\u0627 \u06A9\u0631 Allow \u06A9\u0631\u06CC\u06BA\u06D4'
       : '\u0627\u0648\u067E\u0631 \u062F\u06A9\u06BE\u0627\u0626\u06D2 \u06AF\u0626\u06D2 \u0646\u0634\u0627\u0646 \u067E\u0631 \u0679\u06CC\u067E \u06A9\u0631\u06CC\u06BA\u060C Permissions \u0645\u06CC\u06BA Microphone \u06A9\u0648 Allow \u06A9\u0631\u06CC\u06BA\u060C \u067E\u06BE\u0631 \u0648\u0627\u067E\u0633 \u0622 \u06A9\u0631 Try again \u062F\u0628\u0627\u0626\u06CC\u06BA\u06D4';
     fill('<div class="da-mic-ico">'+MIC+'</div>'+
       '<div class="da-mic-title">Microphone is off for this site</div>'+
@@ -7610,11 +7723,29 @@
       '<div class="da-mic-steps">'+steps+'</div>'+
       '<div class="da-mic-text">'+ur+'</div>'+
       (note?'<div class="da-mic-warn">'+note+'</div>':'')+
-      '<button class="da-mic-primary" type="button">Try again \u00B7 \u062F\u0648\u0628\u0627\u0631\u06C1 \u06A9\u0648\u0634\u0634 \u06A9\u0631\u06CC\u06BA</button>'+
-      '<button class="da-mic-second" type="button">Type instead \u00B7 \u0679\u0627\u0626\u067E \u06A9\u0631 \u06A9\u06D2 \u062A\u0644\u0627\u0634 \u06A9\u0631\u06CC\u06BA</button>');
+(app ? '<button class="da-mic-primary da-mic-open" type="button">' + (isAndroid() ? 'Open in Chrome \u00B7 \u06A9\u0631\u0648\u0645 \u0645\u06CC\u06BA \u06A9\u06BE\u0648\u0644\u06CC\u06BA' : 'Copy link \u00B7 \u0644\u0646\u06A9 \u06A9\u0627\u067E\u06CC \u06A9\u0631\u06CC\u06BA') + '</button>' : '')+
+      '<button class="' + (app ? 'da-mic-second' : 'da-mic-primary') + ' da-mic-retry" type="button">Try again \u00B7 \u062F\u0648\u0628\u0627\u0631\u06C1 \u06A9\u0648\u0634\u0634 \u06A9\u0631\u06CC\u06BA</button>'+
+      '<button class="da-mic-second da-mic-type" type="button">Type instead \u00B7 \u0679\u0627\u0626\u067E \u06A9\u0631 \u06A9\u06D2 \u062A\u0644\u0627\u0634 \u06A9\u0631\u06CC\u06BA</button>');
     var card=back.querySelector('.da-mic-card');
-    card.querySelector('.da-mic-second').onclick=function(){ close(); var i=document.getElementById('catSearch')||document.getElementById('aiSearchInput'); if(i){ try{ i.scrollIntoView({block:'center'}); i.focus(); }catch(e){} } };
-    card.querySelector('.da-mic-primary').onclick=function(){
+    card.querySelector('.da-mic-type').onclick=function(){ close(); var i=document.getElementById('catSearch')||document.getElementById('aiSearchInput'); if(i){ try{ i.scrollIntoView({block:'center'}); i.focus(); }catch(e){} } };
+    var openBtn=card.querySelector('.da-mic-open');
+    if(openBtn) openBtn.onclick=function(){
+      if(isAndroid()){
+        // Ask Android to open this page in Chrome. Many in-app browsers allow it;
+        // if this one does not, we notice the page is still showing and offer the link instead.
+        var u=window.location;
+        var intent='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u.href.split('#')[0])+';end';
+        (window.daNavigate||function(x){ window.location.href=x; })(intent);
+        setTimeout(function(){
+          if(document.visibilityState==='visible'){
+            blockedView('Could not open Chrome from here. Tap \u22EE at the top, then \u201COpen in browser\u201D.\n'+'\u06CC\u06C1\u0627\u06BA \u0633\u06D2 \u06A9\u0631\u0648\u0645 \u0646\u06C1\u06CC\u06BA \u06A9\u06BE\u0644\u0627\u06D4 \u0627\u0648\u067E\u0631 \u22EE \u062F\u0628\u0627 \u06A9\u0631 \u201COpen in browser\u201D \u0686\u0646\u06CC\u06BA\u06D4');
+          }
+        },1800);
+      } else {
+        copyLink(openBtn);
+      }
+    };
+    card.querySelector('.da-mic-retry').onclick=function(){
       var btn=this; btn.textContent='\u2026';
       var done=function(st){
         state=window.__daMicState=st;
@@ -7624,10 +7755,88 @@
       try{ navigator.permissions.query({name:'microphone'}).then(function(r){ done(r.state); }).catch(function(){ done('denied'); }); }catch(e){ done('denied'); }
     };
   }
+  var capEl=null, capTimer=null;
+  function capHide(){ if(capEl) capEl.classList.remove('show'); clearTimeout(capTimer); }
+  function capShow(o){
+    if(!capEl){
+      capEl=document.createElement('div'); capEl.className='da-cap'; capEl.id='daMicCap'; capEl.setAttribute('role','status');
+      document.body.appendChild(capEl);
+    }
+    capEl.innerHTML='<span class="da-cap-ico">'+MIC+'</span><span class="da-cap-text"><span class="da-cap-ur"></span><span class="da-cap-en"></span></span><button class="da-cap-btn" type="button"></button><button class="da-cap-x" type="button" aria-label="Close">\u00D7</button>';
+    capEl.querySelector('.da-cap-ur').textContent=o.ur;
+    capEl.querySelector('.da-cap-en').textContent=o.en;
+    var bt=capEl.querySelector('.da-cap-btn'); bt.textContent=o.btn; bt.onclick=function(){ o.go(bt); };
+    capEl.querySelector('.da-cap-x').onclick=capHide;
+    try{
+      var hd=document.querySelector('header, .site-header');
+      var hb=hd?Math.max(0,hd.getBoundingClientRect().bottom):0;
+      capEl.style.top='calc(max(8px, env(safe-area-inset-top, 0px) + 6px) + '+Math.round(hb+8)+'px)';
+    }catch(e){}
+    capEl.classList.remove('show');
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ capEl.classList.add('show'); }); });
+    clearTimeout(capTimer); capTimer=setTimeout(capHide, o.ms||16000);
+  }
+  function openInSafari(btn){
+    // iPhone: ask the system to open this page in Safari. Some in-app browsers
+    // allow it, some ignore it - if nothing happened we offer the link instead.
+    var url=window.location.href.split('#')[0];
+    (window.daNavigate||function(x){ window.location.href=x; })('x-safari-'+url);
+    setTimeout(function(){
+      if(document.visibilityState==='visible' && capEl && capEl.classList.contains('show')){
+        capEl.querySelector('.da-cap-ur').textContent='\u0644\u0646\u06A9 \u06A9\u0627\u067E\u06CC \u06A9\u0631\u06CC\u06BA\u060C Safari \u0645\u06CC\u06BA \u067E\u06CC\u0633\u0679 \u06A9\u0631\u06CC\u06BA';
+        capEl.querySelector('.da-cap-en').textContent='Could not open Safari from here';
+        btn.textContent='\u0644\u0646\u06A9 \u06A9\u0627\u067E\u06CC';
+        btn.onclick=function(){ copyLink(btn); setTimeout(function(){ btn.textContent='\u2713'; },50); };
+      }
+    },1800);
+  }
+  function openInChrome(btn){
+    var u=window.location;
+    var intent='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u.href.split('#')[0])+';end';
+    (window.daNavigate||function(x){ window.location.href=x; })(intent);
+    setTimeout(function(){
+      if(document.visibilityState==='visible' && capEl && capEl.classList.contains('show')){
+        capEl.querySelector('.da-cap-ur').textContent='\u22EE \u062F\u0628\u0627 \u06A9\u0631 Open in browser \u0686\u0646\u06CC\u06BA';
+        capEl.querySelector('.da-cap-en').textContent='Tap \u22EE at the top, then "Open in browser"';
+        btn.textContent='OK';
+        btn.onclick=capHide;
+      }
+    },1800);
+  }
   window.daMicModal=function(kind){
-    if(kind==='denied'||inAppBrowser()&&kind!=='prompt'){ blockedView(); } else { askView(); }
-    show();
+    var app=inAppBrowser();
+    if(app){
+      if(isAndroid()){
+        capShow({ ur:'Chrome \u0645\u06CC\u06BA \u06A9\u06BE\u0648\u0644\u06CC\u06BA', en:'Voice search needs Chrome', btn:'\u06A9\u06BE\u0648\u0644\u06CC\u06BA', go:function(b){ openInChrome(b); } });
+      } else {
+        capShow({ ur:'Safari \u0645\u06CC\u06BA \u06A9\u06BE\u0648\u0644\u06CC\u06BA', en:'Voice search needs Safari', btn:'\u06A9\u06BE\u0648\u0644\u06CC\u06BA', go:function(b){ openInSafari(b); } });
+      }
+      return;
+    }
+    if(kind==='prompt'){
+      capShow({ ur:'\u0645\u0627\u0626\u06CC\u06A9 \u06A9\u06CC \u0627\u062C\u0627\u0632\u062A \u062F\u06CC\u06BA', en:'Tap Allow in the box that appears', btn:'Allow', go:function(b){
+        navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+          try{ s.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+          state=window.__daMicState='granted'; capHide();
+          if(window.daNotify) window.daNotify('micok','mic','Microphone allowed','',3200,true);
+        }).catch(function(){ state=window.__daMicState='denied'; window.daMicModal('denied'); });
+      } });
+      return;
+    }
+    capShow({ ur:'\u0645\u0627\u0626\u06CC\u06A9 \u0628\u0646\u062F \u06C1\u06D2', en:'Tap Allow to turn it on', btn:'Allow', go:function(){
+      // Try to ask first. If the browser refuses to ask again (site was blocked
+      // earlier) the request fails at once and we show the exact steps.
+      var failed=function(){ state=window.__daMicState='denied'; capHide(); blockedView(); show(); };
+      try{
+        navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+          try{ s.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+          state=window.__daMicState='granted'; capHide();
+          if(window.daNotify) window.daNotify('micok','mic','Microphone allowed','',3200,true);
+        }).catch(failed);
+      }catch(e){ failed(); }
+    } });
   };
+  window.daMicModalFull=function(){ blockedView(); show(); };
 })();
 </script>
 </body>
